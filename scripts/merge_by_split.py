@@ -8,9 +8,9 @@ if __name__ == '__main__':
     
     parser = argparse.ArgumentParser('Merge the Split Data into Uni-class and Multi-class Subsets \
                                      for the Subsampling Training Strategy', add_help=False)
-    parser.add_argument('--data_dir', type=str, required=True,
+    parser.add_argument('--data_dir', type=str, required=True,default="/home/falcon/hope1/data/",
                         help='Path to dataset.')
-    parser.add_argument('--out_dir', type=str, required=True,
+    parser.add_argument('--out_dir', type=str, required=True,default="/home/falcon/hope1/sampled_data/",
                         help='Path to output directory.')
     args = parser.parse_args()
   

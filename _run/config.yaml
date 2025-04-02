@@ -1,0 +1,61 @@
+DATA:
+  CLASS_FREQ:
+  - 0.5011806339025499
+  - 0.2339875698089599
+  - 0.140860915184021
+  - 0.1239708922803402
+  IMAGE_SIZE: 256
+  IN_CHANS: 1
+  MEAN: 0.28328466976390165
+  NUM_CLASSES: 4
+  STD: 0.12623453327253753
+MODEL:
+  DECODER:
+    DEPTH: 4
+    EMBED_DIM: 24
+    EXPAND_FIRST: true
+    FUSE_OP: cat
+    IN_FEATURES: null
+    NAME: segformer
+    SKIP_TYPE: null
+    TYPE: atrous
+  ENCODER:
+    ATTN_DROP_RATE: 0.1
+    DEPTHS:
+    - 1
+    - 3
+    - 7
+    - 1
+    DROP_PATH_RATE: 0.1
+    DROP_RATE: 0.1
+    EMBED_DIM: 24
+    MLP_RATIO: 2
+    NAME: sima_tiny
+    NUM_HEADS:
+    - 1
+    - 2
+    - 4
+    - 8
+    PATCH_SIZE: 4
+    QKV_BIAS: false
+    TYPE: sima
+    USE_GHOST_FFN: true
+    USE_MULTI_MERGE: true
+TRAIN:
+  CLIP_GRAD: 1.0
+  CRF_FREQUNCY: 10
+  CRF_START_EPOCH: 10
+  CRF_STOP_EPOCH: 150
+  EPOCHS: 200
+  LR: 0.0003
+  LR_DECAY: 0.1
+  LR_SCHEDULER: poly
+  LR_STEP: 1
+  SCALES:
+  - 1.0
+  - 0.5
+  - 1.5
+  - 2.0
+  SUBSAMPLE: true
+  WARMUP_EPOCHS: 3
+  WEIGHT_DECAY: 0.01

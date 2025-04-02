@@ -95,7 +95,13 @@ def main(args, config):
         os.environ['WANDB_API_KEY'] = args.wandb_api_key
         wandb_logger = wandb.init(
             entity=args.wandb_entity, project=args.wandb_project,
-            dir=args.out_dir, config=config, resume=True,
+            dir=args.out_dir, config=config,resume=True,
+            name = (
+                    f"LR{config.TRAIN.LR}_WD_{config.TRAIN.WEIGHT_DECAY}_WU_{config.TRAIN.WARMUP_EPOCHS}_"
+                    f"AttnDrop{config.MODEL.ENCODER.ATTN_DROP_RATE}_DropR{config.MODEL.ENCODER.DROP_RATE}_"
+                    f"Expand_{config.MODEL.DECODER.EXPAND_FIRST}_Epochs{config.TRAIN.EPOCHS}"
+                    f"{args.out_dir.split('/')[-1]}"
+                )
         )
 
     # ================ preparing data ========================================
@@ -111,6 +117,7 @@ def main(args, config):
         aug.Normalize(config.DATA.MEAN, config.DATA.STD)
     ])
     
+    #TODO: Resolve Error: Not loading dataset, expecting uniclass/multiclass folder in path to images
     classification_datasets = {x: dataset.ClassificationDatasetMSF(
             data_dir=os.path.join(args.data_dir,x), scales=config.TRAIN.SCALES,
             transform=data_transforms, subsample=False
