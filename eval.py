@@ -239,7 +239,7 @@ def runtime_eval(model, data_loader, out_dir, device, reps=25):
     parameter count. Saved in a text file.
     """
     assert device in ('cpu', 'cuda'), "Invalid device type!"
-    
+    model_summary =None
     model.to(device)
     with torch.no_grad():
         for batch in data_loader:
