@@ -110,8 +110,11 @@ The run folder can be identified by the timestamp at the end of run folder name 
  
 ## Testing
 Test on local machine.
+Converted test data to required format, same as train data preprocessing. (refer to Data-Preprocessing)
 Copy run dir to local machine and evaluate.
-
+```bash 
+python eval.py --encoder sima_tiny --decoder atrous --model_path _run/run1/50_model.pth --data_dir /home/mfa/My_Data/Semeter2/hands_on_perception/data/test_out --out_dir /home/mfa/My_Data/Semeter2/hands_on_perception/data/test_results --config_file _run/run1/config.yaml --cmap_path /home/mfa/My_Data/Semeter2/hands_on_perception/data/cmap.csv --batch_size 8 --device cuda --mode qualitative
+```
 
 ## ISSUES 
 ```bash
