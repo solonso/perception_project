@@ -94,6 +94,10 @@ Template:
 # --batch_size 64 --encoder sima_tiny --decoder atrous
 ```
 Modified train.sh: (Becareful about API key, Dont push it)
+use following path to save output of runs:
+```bash
+"/scratch/hope1/run/" @falcon
+```
 ```bash
 CUDA_VISIBLE_DEVICES=MIG-ef3c059a-b403-5c5a-a330-55409800a703 torchrun --nproc_per_node=1 --master_port=8855 main.py --wandb_entity u1999088-university-de-girona --wandb_project hope1 --wandb_api_key <api-key here> --data_dir /home/falcon/hope1/data/ --out_dir /home/falcon/hope1/code/_run/ --config_file /home/falcon/hope1/code/_run/config.yaml --batch_size 64 --encoder sima_tiny --decoder atrous
 ```
@@ -112,4 +116,9 @@ Copy run dir to local machine and evaluate.
 ## ISSUES 
 ```bash
 if wandb is not resumming session -> remove resume=True argument from wandb init and retry
+```
+To resolve pydensecrf installation issue:
+```bash 
+pip install cython
+pip install git+https://github.com/lucasb-eyer/pydensecrf.git
 ```

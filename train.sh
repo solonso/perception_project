@@ -12,7 +12,7 @@ torchrun \
   --wandb_project hope1 \
   --wandb_api_key "$WANDB_API_KEY" \
   --data_dir /home/falcon/hope1/sampled_data/merged \
-  --out_dir "/home/falcon/hope1/code/_run/run_${TIME_DATE}" \
+  --out_dir "/scratch/hope1/run/run_${TIME_DATE}" \
   --config_file /home/falcon/hope1/code/_run/config.yaml \
   --batch_size 64 \
   --encoder sima_tiny \
