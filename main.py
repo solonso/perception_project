@@ -74,6 +74,15 @@ def get_args_parser():
                         help='Type of decoder architecture.')
     parser.add_argument('--seed', type=int, default=42,
                         help='Random seed.')
+    parser.add_argument('--loss', type=str, default="CE",
+                        help='Loss selection')
+    #focal
+    parser.add_argument('--focal_gamma', type=float, default=1.0,
+                        help='Gamma value for Focal Loss.')
+    parser.add_argument('--focal_alpha', type=float, nargs='+', default=[0.25],
+                        help='Alpha value(s) for Focal Loss. Can be scalar or list per class.')
+
+
     parser.add_argument('--num_workers', type=int, default=4,
                         help='Number of data loading workers per GPU.')
     parser.add_argument('--batch_size', type=int, default=4,
@@ -97,7 +106,7 @@ def main(args, config):
             entity=args.wandb_entity, project=args.wandb_project,
             dir=args.out_dir, config=config,resume=True,
             name = (
-                    f"LR{config.TRAIN.LR}_WD_{config.TRAIN.WEIGHT_DECAY}_WU_{config.TRAIN.WARMUP_EPOCHS}_"
+                    f"L_{args.loss}_LR{config.TRAIN.LR}_WD_{config.TRAIN.WEIGHT_DECAY}_WU_{config.TRAIN.WARMUP_EPOCHS}_"
                     f"AttnDrop{config.MODEL.ENCODER.ATTN_DROP_RATE}_DropR{config.MODEL.ENCODER.DROP_RATE}_"
                     f"Expand_{config.MODEL.DECODER.EXPAND_FIRST}_Epochs{config.TRAIN.EPOCHS}"
                     f"{args.out_dir.split('/')[-1]}"
@@ -192,8 +201,14 @@ def main(args, config):
     else:
         weights = None
 
-    criterion = Loss(weight=weights)
-
+    if args.loss == "focal":
+        criterion = Loss(
+            weight=weights,
+            use_focal=True,
+            alpha=args.focal_alpha if len(args.focal_alpha) > 1 else args.focal_alpha[0],
+            gamma=args.focal_gamma
+        )# gamma->Focusing factor. #alpha->Class balancing factor.
+    else: criterion = Loss(weight=weights)
     # ================ initializing schedulers ================
 
     ITER_PER_EPOCH = len(seg_data_loaders['train'])
@@ -400,15 +415,21 @@ def train_and_validate(model, dataset_loader, optimizer, lr_schedule, criterion,
                 
                 cls_loss, seg_loss = criterion(cls_logits, seg_logits, cls_label, seg_label)
                 loss = cls_loss + seg_loss
+                
 
                 if not isClassificationOnly:
                     seg_preds = torch.argmax(seg_logits.detach(), dim=1)
                     seg_preds = one_hot(seg_preds, seg_logits.shape[1]).permute(0,3,1,2)    # (B,K,H,W)
                     seg_label = one_hot(seg_label, seg_logits.shape[1]).permute(0,3,1,2)
-                
-                    inter = torch.sum(torch.logical_and(seg_preds, seg_label), dim=(2,3))   # B x K
+                    
+                    uniq_cls = torch.stack([torch.tensor(torch.unique(img).numel()) for img in seg_preds.reshape(seg_preds.shape[0], -1)])
 
-                    union = torch.sum(torch.logical_or(seg_preds, seg_label), dim=(2,3))    # B x K
+                    valid_mask = uniq_cls >= 2
+                    seg_preds_valid = seg_preds[valid_mask]
+                    seg_label_valid = seg_label[valid_mask]
+
+                    inter = torch.sum(torch.logical_and(seg_preds_valid, seg_label_valid), dim=(2,3))   # B x K
+                    union = torch.sum(torch.logical_or(seg_preds_valid, seg_label_valid), dim=(2,3))    # B x K
                     miou = torch.mean((inter+1e-6)/(union+1e-6), dim=(0,1))
 
                 cls_label = cls_label.detach().cpu().numpy()

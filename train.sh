@@ -16,4 +16,7 @@ torchrun \
   --config_file /home/falcon/hope1/code/_run/config.yaml \
   --batch_size 64 \
   --encoder sima_tiny \
-  --decoder atrous
+  --decoder atrous \
+  --loss focal # available losses BCE & focal 
+  --focal_gamma 2.0 \
+  # --focal_alpha 0.1 0.20 0.33 0.37 \

@@ -89,7 +89,7 @@ def generate_pseudo_labels(model, imgs, cls_label_true, original_image_size):
         return cams_list, keys_list         # lengths == B
 
 
-def crf_inference_label(img, labels, t=10, n_labels=4, gt_prob=0.7):
+def crf_inference_label(img, labels, t=10, n_labels=4, gt_prob=0.6):
     h, w = img.shape[:2]
 
     d = dcrf.DenseCRF2D(w, h, n_labels)
@@ -98,11 +98,11 @@ def crf_inference_label(img, labels, t=10, n_labels=4, gt_prob=0.7):
     )
 
     d.setUnaryEnergy(unary)
-    d.addPairwiseGaussian(sxy=3, compat=3)
+    d.addPairwiseGaussian(sxy=2, compat=3)
     
-    pairwise_energy = create_pairwise_bilateral(sdims=(20, 20), schan=5, chdim=2,
+    pairwise_energy = create_pairwise_bilateral(sdims=(5, 5), schan=2, chdim=2,
                             img=numpy.ascontiguousarray(numpy.copy(img)))
-    d.addPairwiseEnergy(pairwise_energy, compat=10)
+    d.addPairwiseEnergy(pairwise_energy, compat=4.15)
 
     q = d.inference(t)
 

@@ -99,15 +99,33 @@ use following path to save output of runs:
 "/scratch/hope1/run/" @falcon
 ```
 ```bash
-CUDA_VISIBLE_DEVICES=MIG-ef3c059a-b403-5c5a-a330-55409800a703 torchrun --nproc_per_node=1 --master_port=8855 main.py --wandb_entity u1999088-university-de-girona --wandb_project hope1 --wandb_api_key <api-key here> --data_dir /home/falcon/hope1/data/ --out_dir /home/falcon/hope1/code/_run/ --config_file /home/falcon/hope1/code/_run/config.yaml --batch_size 64 --encoder sima_tiny --decoder atrous
+CUDA_VISIBLE_DEVICES=MIG-ef3c059a-b403-5c5a-a330-55409800a703 torchrun --nproc_per_node=1 --master_port=8855 main.py --wandb_entity u1999088-university-de-girona --wandb_project hope1 --wandb_api_key <api-key here> --data_dir /home/falcon/hope1/data/ --out_dir /home/falcon/hope1/code/_run/ --config_file /home/falcon/hope1/code/_run/config.yaml --batch_size 64 --encoder sima_tiny --decoder atrous --loss focal
 ```
 Run command to start isolated training and get standard outputs in txt file
 ```bash 
 nohup ./train.sh > nohup.out 2>&1 0>&-
 ```
+nohup crashing 
+
+Use tmux:
+```bash
+to start session: tmux new -s <name_of_sesion>
+In tmux session, run: ./train.sh > nohup.out 2>&1
+To detach: Ctrl + B, then D
+To reconnect: tmux attach -t  <name_of_sesion>
+```
+
 #### Hyperparams are stored as the name of run on wandb.
 The run folder can be identified by the timestamp at the end of run folder name and wandb run name.
- 
+#### Loss IMplementation
+Focal loss is added in loss.py
+train.sh is updated to select loss function:
+```bash
+CUDA_VISIBLE_DEVICES=MIG-ef3c059a-b403-5c5a-a330-55409800a703 torchrun --nproc_per_node=1 --master_port=8855 main.py --wandb_entity u1999088-university-de-girona --wandb_project hope1 --wandb_api_key <api-key here> --data_dir /home/falcon/hope1/data/ --out_dir /home/falcon/hope1/code/_run/ --config_file /home/falcon/hope1/code/_run/config.yaml --batch_size 64 --encoder sima_tiny --decoder atrous --loss focal
+```
+
+
+
 ## Testing
 Test on local machine.
 Converted test data to required format, same as train data preprocessing. (refer to Data-Preprocessing)
