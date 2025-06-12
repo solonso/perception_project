@@ -102,7 +102,7 @@ def crf_inference_label(img, labels, t=10, n_labels=4, gt_prob=0.6):
     
     pairwise_energy = create_pairwise_bilateral(sdims=(5, 5), schan=2, chdim=2,
                             img=numpy.ascontiguousarray(numpy.copy(img)))
-    d.addPairwiseEnergy(pairwise_energy, compat=4.15)
+    d.addPairwiseEnergy(pairwise_energy, compat=1.2)
 
     q = d.inference(t)
 
@@ -125,6 +125,9 @@ def calculate_pseudo_miou(dataset, num_classes, batch_size, num_workers):
         union = torch.sum(torch.logical_or(pseudo_mask, gt_mask), dim=(2,3))    # B x K
         miou = torch.mean((inter+1e-6)/(union+1e-6), dim=(0,1))
 
+        # mse = F.mse_loss(pseudo_mask, gt_mask)
+
+        # metric_logger.update(mask_mse=mse)
         metric_logger.update(mask_miou=miou)
     
-    return metric_logger.meters['mask_miou'].global_avg
+    return metric_logger.meters['mask_miou'].global_avg #,metric_logger.meters['mask_mse'].global_avg

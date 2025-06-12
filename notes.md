@@ -112,7 +112,7 @@ Use tmux:
 to start session: tmux new -s <name_of_sesion>
 In tmux session, run: ./train.sh > nohup.out 2>&1
 To detach: Ctrl + B, then D
-To reconnect: tmux attach -t  <name_of_sesion>
+To reconnect: tmux attach-session -t  <name_of_sesion>
 ```
 
 #### Hyperparams are stored as the name of run on wandb.

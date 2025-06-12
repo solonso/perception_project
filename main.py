@@ -74,9 +74,10 @@ def get_args_parser():
                         help='Type of decoder architecture.')
     parser.add_argument('--seed', type=int, default=42,
                         help='Random seed.')
-    parser.add_argument('--loss', type=str, default="CE",
+    parser.add_argument('--seg_loss', type=str, default="mlsm",
                         help='Loss selection')
-    #focal
+    parser.add_argument('--cls_loss', type=str, default="CE",
+                        help='Loss selection')
     parser.add_argument('--focal_gamma', type=float, default=1.0,
                         help='Gamma value for Focal Loss.')
     parser.add_argument('--focal_alpha', type=float, nargs='+', default=[0.25],
@@ -106,7 +107,7 @@ def main(args, config):
             entity=args.wandb_entity, project=args.wandb_project,
             dir=args.out_dir, config=config,resume=True,
             name = (
-                    f"L_{args.loss}_LR{config.TRAIN.LR}_WD_{config.TRAIN.WEIGHT_DECAY}_WU_{config.TRAIN.WARMUP_EPOCHS}_"
+                    f"dCR_retune_{args.seg_loss}_LR{config.TRAIN.LR}_WD_{config.TRAIN.WEIGHT_DECAY}_WU_{config.TRAIN.WARMUP_EPOCHS}_"
                     f"AttnDrop{config.MODEL.ENCODER.ATTN_DROP_RATE}_DropR{config.MODEL.ENCODER.DROP_RATE}_"
                     f"Expand_{config.MODEL.DECODER.EXPAND_FIRST}_Epochs{config.TRAIN.EPOCHS}"
                     f"{args.out_dir.split('/')[-1]}"
@@ -200,14 +201,21 @@ def main(args, config):
         weights = weights.cuda(non_blocking=True)
     else:
         weights = None
-
-    if args.loss == "focal":
+    print(f"Using {args.seg_loss} for segmentation and {args.cls_loss} for classification ")
+    if args.seg_loss.lower() == "focal":
         criterion = Loss(
-            weight=weights,
-            use_focal=True,
+            cls_loss_name=args.cls_loss,
+            seg_loss_name=args.seg_loss,
+            weight=weights, 
             alpha=args.focal_alpha if len(args.focal_alpha) > 1 else args.focal_alpha[0],
             gamma=args.focal_gamma
         )# gamma->Focusing factor. #alpha->Class balancing factor.
+    elif args.seg_loss.lower() == "lovasz":
+         criterion = Loss(
+            cls_loss_name=args.cls_loss,
+            seg_loss_name=args.seg_loss,
+            weight=weights,  
+        )
     else: criterion = Loss(weight=weights)
     # ================ initializing schedulers ================
 
@@ -293,8 +301,9 @@ def main(args, config):
                 )
 
                 wandb_logger.log({
-                    'mask_iou': mask_miou
-                }, commit=False)
+                            'mask_iou': mask_miou,
+                            # 'mask_mse': mse_pmask_GT
+                        }, commit=False)
                 
                 # log pseudo masks
                 log_pseudomask(epoch)
@@ -355,6 +364,10 @@ def main(args, config):
                     'mIOU': {
                         'train': train_stats['mean_iou'],
                         'val': val_stats['mean_iou']
+                    },
+                    'mse': {
+                        'train': train_stats['mask_mse'],  # Add MSE here if it's being calculated
+                        'val': val_stats['mask_mse']       # Add MSE here for validation as well
                     },
                     'lr': train_stats['lr']
                 })
@@ -431,7 +444,8 @@ def train_and_validate(model, dataset_loader, optimizer, lr_schedule, criterion,
                     inter = torch.sum(torch.logical_and(seg_preds_valid, seg_label_valid), dim=(2,3))   # B x K
                     union = torch.sum(torch.logical_or(seg_preds_valid, seg_label_valid), dim=(2,3))    # B x K
                     miou = torch.mean((inter+1e-6)/(union+1e-6), dim=(0,1))
-
+                    mse = torch.nn.functional.mse_loss(seg_preds_valid.float(), seg_label_valid.float())  
+                    
                 cls_label = cls_label.detach().cpu().numpy()
                 cls_preds = torch.sigmoid(cls_logits.detach()).cpu().numpy()
                 ap_score = average_precision_score(y_true=cls_label, y_score=cls_preds,
@@ -473,6 +487,7 @@ def train_and_validate(model, dataset_loader, optimizer, lr_schedule, criterion,
                     if not isClassificationOnly:
                         metric_loggers[phase].update(seg_loss=seg_loss)
                         metric_loggers[phase].update(mean_iou=miou)
+                        metric_loggers[phase].update(mask_mse=mse.item())
                     metric_loggers[phase].update(ap_score=ap_score)
                     metric_loggers[phase].update(grad_norm=grad_norm)
                     metric_loggers[phase].update(lr=optimizer.param_groups[0]["lr"])
@@ -484,6 +499,7 @@ def train_and_validate(model, dataset_loader, optimizer, lr_schedule, criterion,
                     if not isClassificationOnly:
                         metric_loggers[phase].update(seg_loss=seg_loss)
                         metric_loggers[phase].update(mean_iou=miou)
+                        metric_loggers[phase].update(mask_mse=mse.item())
                     metric_loggers[phase].update(ap_score=ap_score)
         
         # gather the stats from all processes
